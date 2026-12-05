@@ -1,0 +1,143 @@
+<?php
+class Database
+{
+    protected $conn;
+
+    public function __construct()
+    {
+        require __DIR__ . '/../config.php';
+        // mysqli tidak melempar exception, error dicek manual seperti di modul
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $this->conn = new mysqli(
+            $config["host"], $config["username"],
+            $config["password"], $config["db_name"]
+        );
+
+        if ($this->conn->connect_error) {
+            error_log($this->conn->connect_error);
+            throw new RuntimeException("Koneksi database gagal.");
+        }
+        $this->conn->set_charset("utf8mb4");
+    }
+
+    public function query($sql)
+    {
+        return $this->conn->query($sql);
+    }
+
+    // ===== Latihan 3: tabel users =====
+
+    public function getAllUsers()
+    {
+        $result = $this->conn->query("SELECT id, nama, email FROM users ORDER BY id");
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function insertUser($nama, $email)
+    {
+        $stmt = $this->conn->prepare(
+            "INSERT INTO users (nama, email) VALUES (?, ?)"
+        );
+        $stmt->bind_param("ss", $nama, $email);
+        return $stmt->execute();
+    }
+
+    public function deleteUser($id)
+    {
+        $stmt = $this->conn->prepare("DELETE FROM users WHERE id = ?");
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        return $stmt->affected_rows > 0;
+    }
+
+    // ===== Method umum: get, insert, update, delete =====
+    // Nama tabel/kolom tidak bisa dijadikan parameter prepared statement,
+    // jadi dibatasi hanya huruf kecil, angka, dan underscore.
+
+    private function cekNama($nama)
+    {
+        if (!preg_match('/^[a-z_][a-z0-9_]*$/', $nama)) {
+            throw new InvalidArgumentException("Nama tabel/kolom tidak valid: " . $nama);
+        }
+        return $nama;
+    }
+
+    // menentukan tipe bind_param dari nilai: i (integer), d (desimal), s (string)
+    private function tipe(array $nilai)
+    {
+        $t = "";
+        foreach ($nilai as $v) {
+            $t .= is_int($v) ? "i" : (is_float($v) ? "d" : "s");
+        }
+        return $t;
+    }
+
+    private function jalankan($sql, array $nilai = [])
+    {
+        $stmt = $this->conn->prepare($sql);
+        if ($nilai) {
+            $stmt->bind_param($this->tipe($nilai), ...$nilai);
+        }
+        $stmt->execute();
+        return $stmt;
+    }
+
+    // mengambil banyak baris, contoh: get("data_barang", "kategori = ?", ["Elektronik"])
+    public function get($table, $where = "", array $nilai = [], $orderBy = "")
+    {
+        $sql = "SELECT * FROM " . $this->cekNama($table);
+        if ($where !== "") $sql .= " WHERE " . $where;
+        if ($orderBy !== "") $sql .= " ORDER BY " . $this->cekNama($orderBy);
+        return $this->jalankan($sql, $nilai)->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // mengambil satu baris berdasarkan kolom id
+    public function find($table, $kolomId, $id)
+    {
+        $sql = "SELECT * FROM " . $this->cekNama($table)
+             . " WHERE " . $this->cekNama($kolomId) . " = ? LIMIT 1";
+        return $this->jalankan($sql, [$id])->get_result()->fetch_assoc();
+    }
+
+    public function insert($table, array $data)
+    {
+        $kolom = array_map([$this, 'cekNama'], array_keys($data));
+        $tanda = implode(", ", array_fill(0, count($data), "?"));
+        $sql = "INSERT INTO " . $this->cekNama($table)
+             . " (" . implode(", ", $kolom) . ") VALUES (" . $tanda . ")";
+        return $this->jalankan($sql, array_values($data))->affected_rows > 0;
+    }
+
+    public function update($table, array $data, $kolomId, $id)
+    {
+        $set = [];
+        foreach (array_keys($data) as $k) {
+            $set[] = $this->cekNama($k) . " = ?";
+        }
+        $sql = "UPDATE " . $this->cekNama($table) . " SET " . implode(", ", $set)
+             . " WHERE " . $this->cekNama($kolomId) . " = ?";
+        $nilai = array_values($data);
+        $nilai[] = $id;
+        // true walaupun data yang dikirim sama persis (0 baris berubah)
+        return $this->jalankan($sql, $nilai)->errno === 0;
+    }
+
+    public function delete($table, $kolomId, $id)
+    {
+        $sql = "DELETE FROM " . $this->cekNama($table)
+             . " WHERE " . $this->cekNama($kolomId) . " = ?";
+        return $this->jalankan($sql, [$id])->affected_rows > 0;
+    }
+
+    // menjalankan query bebas dengan parameter, mengembalikan jumlah baris yang berubah
+    public function perintah($sql, array $nilai = [])
+    {
+        return $this->jalankan($sql, $nilai)->affected_rows;
+    }
+
+    public function close()
+    {
+        $this->conn->close();
+    }
+}
+?>

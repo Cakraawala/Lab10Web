@@ -1,0 +1,10 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # disesuaikan dengan lokasi folder project di Laragon
+    RewriteBase /CAKRA/PWEB/Lab10Web/lab10_php_oop/
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+
+    RewriteRule ^(.*)$ index.php/$1 [QSA,L]
+</IfModule>
