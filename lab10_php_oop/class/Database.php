@@ -35,10 +35,13 @@ class Database
 
     public function insertUser($nama, $email)
     {
+        // Praktikum 11: kolom password_hash wajib diisi. User dari halaman latihan
+        // Praktikum 10 diberi hash acak, jadi tidak bisa login sebelum registrasi.
+        $hashAcak = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
         $stmt = $this->conn->prepare(
-            "INSERT INTO users (nama, email) VALUES (?, ?)"
+            "INSERT INTO users (nama, email, password_hash) VALUES (?, ?, ?)"
         );
-        $stmt->bind_param("ss", $nama, $email);
+        $stmt->bind_param("sss", $nama, $email, $hashAcak);
         return $stmt->execute();
     }
 
@@ -138,6 +141,39 @@ class Database
     public function close()
     {
         $this->conn->close();
+    }
+
+    // ===== Praktikum 11: autentikasi =====
+
+    public function findUserByEmail($email)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT id, nama, email, password_hash, role
+             FROM users WHERE email = ? LIMIT 1"
+        );
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        return $result->fetch_assoc() ?: null;
+    }
+
+    public function registerUser($nama, $email, $passwordHash)
+    {
+        // role selalu "user", tidak bisa dipilih dari form registrasi publik
+        $role = "user";
+        $stmt = $this->conn->prepare(
+            "INSERT INTO users (nama, email, password_hash, role)
+             VALUES (?, ?, ?, ?)"
+        );
+        $stmt->bind_param("ssss", $nama, $email, $passwordHash, $role);
+        return $stmt->execute();
+    }
+
+    // untuk halaman admin: daftar pengguna tanpa kolom password_hash
+    public function getUsersWithRole()
+    {
+        $result = $this->conn->query("SELECT id, nama, email, role FROM users ORDER BY id");
+        return $result->fetch_all(MYSQLI_ASSOC);
     }
 }
 ?>

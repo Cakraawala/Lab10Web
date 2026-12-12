@@ -10,21 +10,25 @@ foreach ($db->get("data_barang") as $b) {
 }
 ?>
 <h2>Daftar Kategori</h2>
-<a class="tombol" href="<?= url("kategori/tambah") ?>">+ Tambah Kategori</a>
+<?php if (Auth::check()): ?>
+    <a class="tombol" href="<?= url("kategori/tambah") ?>">+ Tambah Kategori</a>
+<?php endif; ?>
 
 <table class="data sempit">
     <tr>
         <th>ID</th>
         <th>Nama Kategori</th>
         <th>Jumlah Barang</th>
-        <th>Aksi</th>
+        <?php if (Auth::check()): ?><th>Aksi</th><?php endif; ?>
     </tr>
     <?php foreach ($kategori as $k): ?>
     <tr>
         <td><?= $k["id_kategori"] ?></td>
         <td><?= e($k["nama"]) ?></td>
         <td class="angka"><?= $jumlah[$k["nama"]] ?? 0 ?></td>
-        <td><a href="<?= url("kategori/ubah?id=" . $k["id_kategori"]) ?>">Ubah</a></td>
+        <?php if (Auth::check()): ?>
+            <td><a href="<?= url("kategori/ubah?id=" . $k["id_kategori"]) ?>">Ubah</a></td>
+        <?php endif; ?>
     </tr>
     <?php endforeach; ?>
 </table>

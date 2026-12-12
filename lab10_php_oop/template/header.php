@@ -8,8 +8,17 @@
 </head>
 <body>
 <header>
-    <h1>Aplikasi Modular PHP</h1>
-    <p>Praktikum 10 - PHP OOP | Angger Cakra Wicaksono (312510054)</p>
+    <div>
+        <h1>Aplikasi Modular PHP</h1>
+        <p>Praktikum 10-11 - PHP OOP dan Autentikasi | Angger Cakra Wicaksono (312510054)</p>
+    </div>
+    <div class="status-login">
+        <?php if (Auth::check()): ?>
+            Login sebagai <strong><?= e(Auth::user()["nama"]) ?></strong> (<?= e(Auth::user()["role"]) ?>)
+        <?php else: ?>
+            Belum login
+        <?php endif; ?>
+    </div>
 </header>
 <div class="layout">
 <?php include __DIR__ . "/sidebar.php"; ?>

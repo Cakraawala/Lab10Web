@@ -1,8 +1,11 @@
 <?php
 // index.php - front controller / router
+// Praktikum 11: session_start() dipanggil paling awal, sebelum ada output
+session_start();
+
 require_once __DIR__ . "/class/Database.php";
 require_once __DIR__ . "/class/Form.php";
-session_start();
+require_once __DIR__ . "/class/Auth.php";
 
 // folder aplikasi, contoh: /CAKRA/PWEB/Lab10Web/lab10_php_oop
 define("BASE", rtrim(str_replace("\\", "/", dirname($_SERVER["SCRIPT_NAME"])), "/"));
@@ -70,10 +73,39 @@ $routes = [
     "kategori/index"  => __DIR__ . "/module/kategori/index.php",
     "kategori/tambah" => __DIR__ . "/module/kategori/tambah.php",
     "kategori/ubah"   => __DIR__ . "/module/kategori/ubah.php",
+    // Praktikum 11
+    "auth/register"   => __DIR__ . "/module/auth/register.php",
+    "auth/login"      => __DIR__ . "/module/auth/login.php",
+    "auth/logout"     => __DIR__ . "/module/auth/logout.php",
+    "dashboard/index" => __DIR__ . "/module/dashboard/index.php",
+    "profil/index"    => __DIR__ . "/module/profil/index.php",
+    "admin/kelola"    => __DIR__ . "/module/admin/kelola.php",
+];
+
+// route yang hanya boleh dibuka setelah login (diperiksa di server)
+$protectedRoutes = [
+    "dashboard/index",
+    "profil/index",
+    "barang/tambah",
+    "barang/ubah",
+    "barang/hapus",
+    "kategori/tambah",
+    "kategori/ubah",
+];
+
+// route yang hanya boleh dibuka oleh role tertentu
+$roleRoutes = [
+    "admin/kelola" => "admin",
 ];
 
 $routeKey = $module . "/" . $page;
 $judul = "Aplikasi Modular";
+
+if (isset($roleRoutes[$routeKey])) {
+    Auth::requireRole($roleRoutes[$routeKey]);
+} elseif (in_array($routeKey, $protectedRoutes, true)) {
+    Auth::requireLogin();
+}
 
 // konten modul dijalankan dulu (output buffering) agar modul bisa redirect
 ob_start();
