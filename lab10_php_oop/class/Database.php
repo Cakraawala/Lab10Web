@@ -175,5 +175,13 @@ class Database
         $result = $this->conn->query("SELECT id, nama, email, role FROM users ORDER BY id");
         return $result->fetch_all(MYSQLI_ASSOC);
     }
+
+    // ===== Praktikum 12: API =====
+
+    // id dari INSERT terakhir, dipakai endpoint POST untuk respons 201
+    public function lastInsertId()
+    {
+        return (int) $this->conn->insert_id;
+    }
 }
 ?>

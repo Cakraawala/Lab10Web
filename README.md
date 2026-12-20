@@ -1,6 +1,6 @@
-# Praktikum 10 & 11: PHP OOP, Framework Modular, dan Autentikasi
+# Praktikum 10, 11 & 12: PHP OOP, Framework Modular, Autentikasi, dan API
 
-Repository ini berisi tugas **Praktikum 10 - PHP OOP dan Framework Modular** dan lanjutannya, **Praktikum 11 - Autentikasi dan Manajemen Sesi PHP**, pada mata kuliah Pemrograman Web.
+Repository ini berisi tugas **Praktikum 10 - PHP OOP dan Framework Modular** beserta lanjutannya, **Praktikum 11 - Autentikasi dan Manajemen Sesi PHP** dan **Praktikum 12 - Integrasi API dan Web Dinamis**, pada mata kuliah Pemrograman Web.
 
 **Identitas Mahasiswa:**
 - **Nama:** Angger Cakra Wicaksono
@@ -10,7 +10,310 @@ Repository ini berisi tugas **Praktikum 10 - PHP OOP dan Framework Modular** dan
 - **Dosen Pengampu:** Agung Nugroho, S.Kom., M.Kom.
 - **Kampus:** Universitas Pelita Bangsa
 
-> Praktikum 11 dikerjakan pada branch **`praktikum-11`** dan melanjutkan project Praktikum 10 yang sama (tidak membuat aplikasi baru). Branch `main` berisi hasil Praktikum 10.
+> Setiap praktikum melanjutkan project yang sama (tidak membuat aplikasi baru) pada branch tersendiri: `main` berisi Praktikum 10, `praktikum-11` berisi Praktikum 11, dan **`praktikum-12`** berisi Praktikum 12.
+
+---
+
+# Praktikum 12: Integrasi API dan Web Dinamis
+
+## Tujuan Praktikum 12
+
+1. Menjelaskan API, REST, endpoint, request, response, dan JSON.
+2. Mengidentifikasi HTTP method GET, POST, PUT/PATCH, dan DELETE.
+3. Membangun endpoint API sederhana pada project PHP modular.
+4. Menghasilkan respons JSON dengan status HTTP yang sesuai.
+5. Mengakses API menggunakan Fetch dan mengolah respons JSON.
+6. Mengirim data dari browser ke server menggunakan Fetch.
+7. Menerapkan validasi dan autentikasi pada endpoint yang memerlukan akses.
+
+---
+
+## Penyesuaian dengan Project
+
+Contoh pada modul memakai tabel `artikel` (`judul`, `isi`). Project ini tidak memiliki tabel tersebut, sehingga API dibuat untuk resource **barang** dari tabel `data_barang` yang sudah dipakai sejak Praktikum 10. Tidak ada tabel baru dan tidak ada migrasi database pada praktikum ini.
+
+| Modul | Project ini |
+|---|---|
+| `api/artikel.php` | `api/barang.php` |
+| `assets/js/artikel-api.js` | `assets/js/barang-api.js` |
+| `module/artikel/api-demo.php` | `module/barang/api-demo.php` (route `barang/api-demo`) |
+| `judul`, `isi` | `nama`, `kategori`, `harga_beli`, `harga_jual`, `stok` |
+| `$db->conn->query(...)` | method publik `get()`, `find()`, `insert()`, `update()`, `delete()` dari class Database, karena `$conn` bersifat `protected` |
+
+---
+
+## Perubahan dari Praktikum 11
+
+| File | Perubahan |
+|---|---|
+| `api/barang.php` | **Baru.** Endpoint REST, hanya mengirim JSON (tanpa template HTML) |
+| `assets/js/barang-api.js` | **Baru.** Fetch GET, POST, dan DELETE beserta loading, empty, dan error state |
+| `module/barang/api-demo.php` | **Baru.** Halaman pemanggil API: tabel data, filter kategori, dan form tambah barang |
+| `class/Database.php` | Ditambah `lastInsertId()` untuk respons POST |
+| `index.php` | Route `barang/api-demo` didaftarkan pada whitelist |
+| `template/sidebar.php` | Menu **Barang (API)** |
+| `template/header.php` | Subjudul Praktikum 10-12 dan `<link rel="icon" href="data:,">` agar tidak ada error favicon 404 di Console |
+| `assets/style.css` | Gaya filter dan input angka pada halaman API |
+
+![Struktur direktori](./screenshots/praktikum12/1.png)
+
+---
+
+## Dokumentasi Endpoint
+
+**Base URL:** `http://localhost/CAKRA/PWEB/Lab10Web/lab10_php_oop/api/barang.php`
+
+| Method | URL | Akses | Keterangan | Status berhasil |
+|---|---|---|---|---|
+| GET | `api/barang.php` | Publik | Daftar semua barang | 200 |
+| GET | `api/barang.php?kategori=Aksesoris` | Publik | Daftar barang per kategori | 200 |
+| GET | `api/barang.php?id=5` | Publik | Satu barang | 200 |
+| POST | `api/barang.php` | **Login + CSRF** | Tambah barang | 201 |
+| PUT | `api/barang.php?id=5` | **Login + CSRF** | Ganti seluruh data barang (semua kolom wajib) | 200 |
+| PATCH | `api/barang.php?id=5` | **Login + CSRF** | Ubah sebagian kolom | 200 |
+| DELETE | `api/barang.php?id=5` | **Login + CSRF** | Hapus barang | 200 |
+
+### Format request (POST / PUT / PATCH)
+
+Header `Content-Type: application/json` dan `X-CSRF-Token: <token>`. Body berupa JSON:
+
+```json
+{
+  "nama": "Mouse Wireless",
+  "kategori": "Aksesoris",
+  "harga_beli": 90000,
+  "harga_jual": 135000,
+  "stok": 6
+}
+```
+
+| Kolom | Aturan |
+|---|---|
+| `nama` | Wajib, maksimal 30 karakter |
+| `kategori` | Wajib, harus terdaftar di tabel `kategori` |
+| `harga_beli`, `harga_jual`, `stok` | Wajib, bilangan bulat 0 atau lebih |
+
+PATCH hanya memeriksa kolom yang dikirim, misalnya `{"stok": 25}`.
+
+### Format response
+
+Semua respons memakai `Content-Type: application/json; charset=utf-8`.
+
+```text
+// GET 200
+{ "success": true, "data": [ { "id": 1, "nama": "HP Samsung Android", "kategori": "Elektronik",
+  "harga_beli": 2000000, "harga_jual": 2400000, "stok": 5, "gambar": "hp_samsung.jpg" } ] }
+
+// POST 201
+{ "success": true, "message": "Barang berhasil ditambahkan", "id": 7 }
+
+// Validasi gagal 400
+{ "success": false, "message": "Nama barang wajib diisi", "errors": ["Nama barang wajib diisi", "..."] }
+```
+
+### Status yang dipakai
+
+| Status | Kapan |
+|---|---|
+| 200 OK | GET, PUT/PATCH, DELETE berhasil |
+| 201 Created | POST berhasil |
+| 400 Bad Request | Validasi gagal, ID tidak valid, atau body bukan JSON |
+| 401 Unauthorized | Endpoint tulis dipanggil tanpa login |
+| 403 Forbidden | Sudah login, tetapi token CSRF tidak ada/tidak cocok |
+| 404 Not Found | Barang dengan ID tersebut tidak ada |
+| 405 Method Not Allowed | Method selain GET/POST/PUT/PATCH/DELETE (header `Allow` ikut dikirim) |
+| 500 Internal Server Error | Kesalahan server, misalnya database tidak tersedia (pesan umum saja) |
+
+### Autentikasi
+
+Endpoint tulis memakai session login dari Praktikum 11 (`$_SESSION["user"]`). Karena memakai cookie session, endpoint juga memeriksa header `X-CSRF-Token` yang harus sama dengan `$_SESSION["csrf"]`. Token dikirim halaman `barang/api-demo` lewat atribut `data-csrf`, lalu dibaca oleh JavaScript. Endpoint tidak pernah melakukan redirect HTML: jika belum login, responsnya tetap JSON dengan status 401.
+
+---
+
+## Cara Menjalankan
+
+1. Checkout branch Praktikum 12: `git checkout praktikum-12`.
+2. Jalankan Apache dan MySQL di Laragon. Database sama dengan Praktikum 11 (`database.sql` + `migrasi_praktikum11.sql`), tidak ada migrasi baru.
+3. Endpoint: `http://localhost/CAKRA/PWEB/Lab10Web/lab10_php_oop/api/barang.php`
+4. Halaman pemanggil API: `http://localhost/CAKRA/PWEB/Lab10Web/lab10_php_oop/barang/api-demo` (menu **Barang (API)**).
+5. Untuk mencoba POST dan DELETE, login dulu dengan akun dari Praktikum 11.
+
+---
+
+## Langkah Praktikum 12
+
+### 1. Endpoint GET
+`api/barang.php` adalah file PHP mandiri yang langsung mengirim JSON. Koneksi memakai class Database, dan `$conn` tidak diakses langsung:
+
+```php
+header("Content-Type: application/json; charset=utf-8");
+
+$db = new Database();
+$rows = $kategori === ""
+    ? $db->get("data_barang", "", [], "id_barang")
+    : $db->get("data_barang", "kategori = ?", [$kategori], "id_barang");
+kirimJson(200, ["success" => true, "data" => array_map("bentukBarang", $rows)]);
+```
+
+`bentukBarang()` mengubah `id_barang` menjadi `id` dan angka menjadi integer, sehingga JSON yang dikirim rapi. Seluruh proses dibungkus `try/catch (Throwable)`: detail error hanya dicatat dengan `error_log()`, sedangkan client menerima "Terjadi kesalahan pada server".
+
+![JSON endpoint di browser](./screenshots/praktikum12/2.png)
+![Network: header request GET](./screenshots/praktikum12/3.png)
+![Network: preview JSON](./screenshots/praktikum12/4.png)
+
+### 2. Mengambil Data dengan Fetch
+`barang-api.js` membaca alamat API dari atribut `data-api` yang dibentuk oleh `url("api/barang.php")`, sehingga prefix folder tidak ditulis manual. Halaman menampilkan tiga keadaan: **loading** ("Memuat data..."), **empty state** ("Belum ada data barang.") dan **error state** ("Gagal memuat data: ...").
+
+```js
+const response = await fetch(url);
+if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+}
+const result = await response.json();
+if (!result.success) {
+    throw new Error(result.message || 'Gagal mengambil data');
+}
+```
+
+Data dimasukkan ke tabel dengan `textContent`, bukan `innerHTML`.
+
+![Halaman pemanggil API (tamu)](./screenshots/praktikum12/5.png)
+![Empty state: kategori tanpa barang](./screenshots/praktikum12/6.png)
+
+### 3. Mengirim Data dengan POST
+Form pada halaman API dikirim tanpa reload. JavaScript mengirim JSON beserta token CSRF:
+
+```js
+const response = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+    body: JSON.stringify(payload)
+});
+```
+
+Di server, urutan pemeriksaannya: login (401), token CSRF (403), body JSON (400), validasi kolom (400), lalu `insert()` dan respons **201**.
+
+Tanpa login, server menolak dengan **401**, dan halaman menampilkan pesannya:
+
+![POST tanpa login](./screenshots/praktikum12/7.png)
+![Network: 401 Unauthorized](./screenshots/praktikum12/8.png)
+
+Setelah login, kolom Aksi muncul. Untuk menguji validasi server, atribut `required` pada form dimatikan sementara di browser:
+
+![Halaman API setelah login](./screenshots/praktikum12/9.png)
+![POST tidak valid](./screenshots/praktikum12/10.png)
+![Network: 400 dan daftar error](./screenshots/praktikum12/11.png)
+
+POST valid menghasilkan **201**, dan tabel dimuat ulang lewat `loadBarang()`:
+
+![POST berhasil](./screenshots/praktikum12/12.png)
+![Network: 201 Created](./screenshots/praktikum12/13.png)
+![Network: request payload](./screenshots/praktikum12/14.png)
+![Data tersimpan di database](./screenshots/praktikum12/15.png)
+
+### 4. Karakter HTML dan DELETE
+Barang dengan nama `<script>alert("xss")</script>` ditampilkan sebagai teks biasa dan tidak dieksekusi. Barang tersebut lalu dihapus dengan tombol Hapus (Fetch DELETE):
+
+![Karakter HTML tampil sebagai teks](./screenshots/praktikum12/16.png)
+![DELETE berhasil](./screenshots/praktikum12/17.png)
+
+### 5. Error Jaringan dan Database
+Browser dibuat offline (DevTools offline mode), lalu tombol **Muat Ulang** diklik. Fetch gagal dan pesan error tampil di halaman:
+
+![Fetch gagal jaringan](./screenshots/praktikum12/18.png)
+
+MySQL dihentikan sementara. Endpoint mengirim **500** dengan pesan umum, tanpa detail koneksi database. Halaman yang sudah terbuka menampilkan "Gagal memuat data: HTTP 500". Setelah pengujian, MySQL dijalankan kembali.
+
+![Database tidak tersedia: JSON 500](./screenshots/praktikum12/19.png)
+![Database tidak tersedia: halaman](./screenshots/praktikum12/20.png)
+
+### 6. Pengayaan PUT/PATCH dan DELETE
+ID dikirim lewat query string dan divalidasi dengan `filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT)`. PUT mewajibkan semua kolom, sedangkan PATCH hanya kolom yang dikirim. DELETE memeriksa jumlah baris yang terhapus: jika 0, responsnya 404. Semua query memakai prepared statement melalui class Database. Pengujian dilakukan dengan curl (login dan token CSRF diambil otomatis di awal script):
+
+![Uji PUT, PATCH, DELETE, dan 405 dengan curl](./screenshots/praktikum12/21.png)
+
+### 7. Fitur Praktikum 10-11 Tetap Berjalan
+Barang yang ditambahkan lewat API juga muncul di halaman CRUD Praktikum 10. Login, logout, dan route terproteksi dari Praktikum 11 tidak diubah.
+
+![CRUD Praktikum 10 setelah memakai API](./screenshots/praktikum12/22.png)
+
+---
+
+## Hasil Pengujian (Skenario Modul)
+
+| No | Skenario | Hasil | Screenshot |
+|---|---|---|---|
+| 1 | GET endpoint barang | 200, JSON daftar barang | 2, 3, 4 |
+| 2 | GET saat data kosong | `data: []`, halaman menampilkan "Belum ada data barang." | 6 |
+| 3 | POST tanpa nama/harga | 400 dan daftar pesan validasi | 10, 11 |
+| 4 | POST tanpa login | 401 dan JSON, bukan redirect HTML | 7, 8 |
+| 5 | POST valid setelah login | 201 dan data tersimpan | 12, 13, 14, 15 |
+| 6 | Method tidak didukung (OPTIONS) | 405 "Method tidak diizinkan" | 21 |
+| 7 | Database tidak tersedia | 500 dengan pesan umum | 19, 20 |
+| 8 | Fetch gagal jaringan | "Gagal memuat data: Failed to fetch" | 18 |
+| 9 | Data berisi karakter HTML | Tampil sebagai teks, tidak dieksekusi | 16 |
+
+Tambahan: respons 405 juga menyertakan header `Allow: GET, POST, PUT, PATCH, DELETE` (dicek dengan `curl -i`). Request tanpa token CSRF ditolak dengan 403. Body yang bukan JSON dan ID yang tidak valid ditolak dengan 400, sedangkan ID yang tidak ada menghasilkan 404.
+
+---
+
+## Keamanan API yang Diterapkan
+
+- Validasi input dilakukan di server; atribut `required` pada form hanya membantu pengguna.
+- Semua query memakai prepared statement melalui method class Database.
+- Status HTTP sesuai, dan detail exception/database tidak dikirim ke client (`display_errors` dimatikan khusus endpoint, error dicatat di log).
+- `Content-Type: application/json; charset=utf-8` pada setiap respons.
+- POST, PUT, PATCH, dan DELETE wajib login dan wajib token CSRF di header `X-CSRF-Token`.
+- Tidak ada password atau secret di JavaScript; token CSRF berasal dari session dan berbeda tiap session.
+- Respons API hanya berisi kolom barang, tanpa data pengguna maupun `password_hash`.
+- Data ditampilkan dengan `textContent`, sehingga karakter HTML tidak dieksekusi.
+
+---
+
+## Kendala dan Langkah Debugging (Praktikum 12)
+
+1. **Tabel `artikel` dari contoh modul tidak ada di project.** Diatasi dengan membuat API untuk tabel `data_barang` yang sudah dipakai sejak Praktikum 10.
+2. **`$db->conn` pada contoh modul tidak bisa diakses** karena `$conn` di class Database bersifat `protected`. Endpoint memakai method publik yang sudah ada (`get`, `find`, `insert`, `update`, `delete`) dan satu method baru, `lastInsertId()`.
+3. **Warning PHP berisiko merusak JSON.** Saat MySQL dimatikan, `new mysqli()` memunculkan warning yang tercetak sebelum JSON. Diatasi dengan `ini_set("display_errors", "0")` di endpoint, sehingga warning hanya masuk log server. Hasilnya dicek dengan `curl -i` (status 500, body tetap JSON valid).
+4. **Halaman `barang/api-demo` tidak bisa dibuka saat database mati**, karena router membuat object Database sebelum module dijalankan dan menampilkan "Koneksi database gagal.". Skenario 7 diuji dengan membuka halaman lebih dulu, lalu menghentikan MySQL dan menekan **Muat Ulang**, sehingga yang terlihat adalah respons 500 dari API.
+5. **Prefix `/Lab10Web/` pada contoh Fetch tidak sesuai lokasi project.** Alamat API dikirim dari PHP lewat atribut `data-api` yang dibentuk fungsi `url()`.
+6. **Console menampilkan error `favicon.ico` 404.** Error ini tidak berkaitan dengan API, tetapi mengganggu saat memeriksa Console. Diatasi dengan `<link rel="icon" href="data:,">` di template header.
+
+Debugging dilakukan lewat DevTools Network (URL, method, status, payload, response), DevTools Console, `curl -i` untuk melihat header respons, dan query langsung ke MySQL untuk memastikan data tersimpan.
+
+---
+
+## Pertanyaan Pemahaman (Praktikum 12)
+
+#### 1. Apa perbedaan API dan REST API?
+API adalah antarmuka agar satu perangkat lunak dapat berkomunikasi dengan perangkat lunak lain, bentuknya bisa apa saja (library, SOAP, RPC). REST API adalah API berbasis HTTP yang mengikuti gaya REST: data diperlakukan sebagai resource dengan URL tertentu (`/api/barang.php`), operasinya ditentukan oleh HTTP method, dan setiap request berdiri sendiri (stateless).
+
+#### 2. Apa fungsi endpoint?
+Endpoint adalah alamat yang menerima request untuk resource tertentu. Pada project ini `api/barang.php` adalah endpoint resource barang, dan method yang dipakai menentukan operasinya (membaca, menambah, mengubah, atau menghapus).
+
+#### 3. Jelaskan perbedaan GET, POST, PUT/PATCH, dan DELETE.
+GET membaca data tanpa mengubahnya. POST membuat data baru. PUT mengganti seluruh data resource sehingga semua kolom wajib dikirim, sedangkan PATCH hanya mengubah kolom yang dikirim. DELETE menghapus resource.
+
+#### 4. Mengapa API sering menggunakan JSON?
+JSON ringkas, mudah dibaca manusia, dan dapat diolah langsung oleh JavaScript (`response.json()`) maupun PHP (`json_encode`/`json_decode`). Strukturnya juga mendukung objek, array, angka, boolean, dan null, sehingga cocok untuk pertukaran data antarbahasa.
+
+#### 5. Apa perbedaan request body JSON dengan form-urlencoded?
+Form-urlencoded mengirim pasangan `nama=nilai&stok=5` dan otomatis dibaca PHP ke `$_POST`; semua nilainya berupa teks dan datanya datar. Body JSON (`Content-Type: application/json`) mengirim struktur data yang dapat bertingkat dan bertipe, tetapi tidak masuk ke `$_POST`, sehingga dibaca dengan `json_decode(file_get_contents("php://input"), true)`.
+
+#### 6. Mengapa response.ok perlu diperiksa sebelum memproses Fetch?
+Fetch hanya gagal (reject) jika terjadi masalah jaringan. Respons 400, 401, atau 500 tetap dianggap berhasil oleh Fetch. Dengan memeriksa `response.ok` (status 200-299), aplikasi dapat menampilkan pesan error dan tidak memproses respons gagal sebagai data.
+
+#### 7. Apa fungsi JSON.stringify() dan response.json()?
+`JSON.stringify()` mengubah objek JavaScript menjadi teks JSON untuk dikirim sebagai body request. `response.json()` membaca body respons dan mengubah teks JSON dari server menjadi objek JavaScript.
+
+#### 8. Mengapa POST harus divalidasi di server?
+Validasi di browser dapat dilewati, misalnya dengan menghapus atribut `required`, memakai curl, atau mengirim request langsung. Hanya validasi di server yang menjamin data yang masuk ke database benar dan aman.
+
+#### 9. Mengapa API berbasis session cookie perlu mempertimbangkan CSRF?
+Browser otomatis menyertakan cookie session pada setiap request ke domain tersebut, termasuk request yang dipicu situs lain. Tanpa perlindungan, situs berbahaya dapat membuat browser pengguna yang sedang login mengirim POST/DELETE ke API. Token CSRF di header `X-CSRF-Token` hanya diketahui halaman aplikasi sendiri, sehingga request dari situs lain ditolak.
+
+#### 10. Apa perbedaan status 401, 403, 404, dan 500?
+401 berarti client belum terautentikasi (belum login). 403 berarti client dikenali tetapi tidak berhak, misalnya token CSRF tidak valid atau role tidak sesuai. 404 berarti resource tidak ditemukan. 500 berarti terjadi kesalahan di sisi server, misalnya database tidak tersedia.
 
 ---
 

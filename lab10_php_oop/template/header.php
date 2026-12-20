@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($judul) ?> - Aplikasi Modular</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="<?= url("assets/style.css") ?>">
 </head>
 <body>
 <header>
     <div>
         <h1>Aplikasi Modular PHP</h1>
-        <p>Praktikum 10-11 - PHP OOP dan Autentikasi | Angger Cakra Wicaksono (312510054)</p>
+        <p>Praktikum 10-12 - PHP OOP, Autentikasi, dan API | Angger Cakra Wicaksono (312510054)</p>
     </div>
     <div class="status-login">
         <?php if (Auth::check()): ?>

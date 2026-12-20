@@ -114,3 +114,17 @@ table.form input[type="email"] {
     width: 280px; padding: 5px; border: 1px solid #b0bec5; border-radius: 3px; font-family: inherit;
 }
 nav a.keluar { margin-top: 10px; border-top: 1px solid #dde3e8; color: #c0392b; }
+
+/* ===== Praktikum 12: halaman API ===== */
+.filter-api { margin: 10px 0; }
+.filter-api label { margin-right: 6px; }
+.filter-api select { padding: 4px; border: 1px solid #b0bec5; border-radius: 3px; }
+.filter-api button {
+    padding: 4px 10px; margin-left: 6px; border: 1px solid #b0bec5; background: #fff;
+    border-radius: 3px; cursor: pointer;
+}
+#daftar-barang { margin-bottom: 20px; }
+main h3 { margin: 24px 0 8px; font-size: 16px; }
+table.form input[type="number"] {
+    width: 280px; padding: 5px; border: 1px solid #b0bec5; border-radius: 3px; font-family: inherit;
+}

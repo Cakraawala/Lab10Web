@@ -80,6 +80,8 @@ $routes = [
     "dashboard/index" => __DIR__ . "/module/dashboard/index.php",
     "profil/index"    => __DIR__ . "/module/profil/index.php",
     "admin/kelola"    => __DIR__ . "/module/admin/kelola.php",
+    // Praktikum 12: halaman pemanggil API (datanya dari api/barang.php)
+    "barang/api-demo" => __DIR__ . "/module/barang/api-demo.php",
 ];
 
 // route yang hanya boleh dibuka setelah login (diperiksa di server)

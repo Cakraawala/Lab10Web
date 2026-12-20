@@ -19,6 +19,7 @@ function menu($route, $teks, $routeKey)
     <span class="judul-menu">Barang</span>
     <?= menu("barang/index", "Daftar Barang", $routeKey) ?>
     <?= menu("barang/tambah", "Tambah Barang", $routeKey) ?>
+    <?= menu("barang/api-demo", "Barang (API)", $routeKey) ?>
 
     <span class="judul-menu">Kategori</span>
     <?= menu("kategori/index", "Daftar Kategori", $routeKey) ?>
@@ -32,6 +33,7 @@ function menu($route, $teks, $routeKey)
 
     <span class="judul-menu">Data</span>
     <?= menu("barang/index", "Daftar Barang", $routeKey) ?>
+    <?= menu("barang/api-demo", "Barang (API)", $routeKey) ?>
     <?= menu("kategori/index", "Daftar Kategori", $routeKey) ?>
 <?php endif; ?>
 </nav>
