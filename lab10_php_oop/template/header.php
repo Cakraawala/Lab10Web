@@ -11,7 +11,7 @@
 <header>
     <div>
         <h1>Aplikasi Modular PHP</h1>
-        <p>Praktikum 10-12 - PHP OOP, Autentikasi, dan API | Angger Cakra Wicaksono (312510054)</p>
+        <p>Praktikum 10-13 - PHP OOP, Autentikasi, API, dan Pengujian | Angger Cakra Wicaksono (312510054)</p>
     </div>
     <div class="status-login">
         <?php if (Auth::check()): ?>

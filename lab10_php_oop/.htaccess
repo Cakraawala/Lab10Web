@@ -8,3 +8,10 @@
 
     RewriteRule ^(.*)$ index.php/$1 [QSA,L]
 </IfModule>
+
+# Praktikum 13: aset statis boleh disimpan di cache browser selama 7 hari
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|jpe?g|png|gif)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>

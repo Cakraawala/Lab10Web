@@ -45,22 +45,41 @@ function validasiBarang(Database $db)
     if (!ctype_digit($data["harga_jual"])) $error[] = "Harga jual harus berupa angka.";
     if (!ctype_digit($data["harga_beli"])) $error[] = "Harga beli harus berupa angka.";
     if (!ctype_digit($data["stok"])) $error[] = "Stok harus berupa bilangan bulat.";
+    $pesanGambar = cekFileGambar();
+    if ($pesanGambar) $error[] = $pesanGambar;
 
     return [$data, $error];
 }
 
+// Praktikum 13: cek file gambar sebelum data disimpan, hasilnya pesan error atau null
+function cekFileGambar()
+{
+    $file = $_FILES["file_gambar"] ?? null;
+    if (!$file || $file["error"] === UPLOAD_ERR_NO_FILE) return null;
+    if ($file["error"] !== UPLOAD_ERR_OK) return "Gambar gagal diunggah.";
+
+    $ext = strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
+    if (!in_array($ext, ["jpg", "jpeg", "png", "gif"], true) || !@getimagesize($file["tmp_name"])) {
+        return "Format gambar harus jpg, jpeg, png, atau gif.";
+    }
+    if ($file["size"] > 2 * 1024 * 1024) return "Ukuran gambar maksimal 2 MB.";
+    return null;
+}
+
 // upload gambar ke assets/gambar, mengembalikan nama file atau null
+// Praktikum 13: nama file dibuat unik agar tidak menimpa gambar barang lain
 function uploadGambar()
 {
     $file = $_FILES["file_gambar"] ?? null;
     if (!$file || $file["error"] !== UPLOAD_ERR_OK) return null;
 
     $ext = strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
-    if (!in_array($ext, ["jpg", "jpeg", "png", "gif"], true)) return null;
+    $nama = date("YmdHis") . "_" . bin2hex(random_bytes(4)) . "." . $ext;
+    $folder = __DIR__ . "/../../assets/gambar/";
+    if (!move_uploaded_file($file["tmp_name"], $folder . $nama)) return null;
 
-    $nama = str_replace(" ", "_", basename($file["name"]));
-    $tujuan = __DIR__ . "/../../assets/gambar/" . $nama;
-    return move_uploaded_file($file["tmp_name"], $tujuan) ? $nama : null;
+    buatThumbnail($folder . $nama, $folder . "thumb/" . $nama);
+    return $nama;
 }
 
 function tampilError(array $error)

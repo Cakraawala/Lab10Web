@@ -24,7 +24,8 @@ header p { margin: 4px 0 0; font-size: 13px; color: #d6e6f2; }
     gap: 20px;
     padding: 0 16px;
 }
-nav {
+/* Praktikum 13: selector dibatasi ke sidebar agar tidak ikut ke nav pagination */
+.layout > nav {
     width: 190px;
     flex-shrink: 0;
     background: #fff;
@@ -32,7 +33,7 @@ nav {
     padding: 12px 0;
     align-self: flex-start;
 }
-nav .judul-menu {
+.layout > nav .judul-menu {
     display: block;
     padding: 6px 16px;
     font-size: 12px;
@@ -40,13 +41,13 @@ nav .judul-menu {
     color: #78909c;
     text-transform: uppercase;
 }
-nav a {
+.layout > nav a {
     display: block;
     padding: 6px 16px;
     text-decoration: none;
 }
-nav a:hover { background: #eaf2f8; }
-nav a.aktif { background: #eaf2f8; font-weight: bold; border-left: 3px solid #145a86; }
+.layout > nav a:hover { background: #eaf2f8; }
+.layout > nav a.aktif { background: #eaf2f8; font-weight: bold; border-left: 3px solid #145a86; }
 
 main {
     flex: 1;
@@ -113,7 +114,7 @@ header { display: flex; justify-content: space-between; align-items: center; }
 table.form input[type="email"] {
     width: 280px; padding: 5px; border: 1px solid #b0bec5; border-radius: 3px; font-family: inherit;
 }
-nav a.keluar { margin-top: 10px; border-top: 1px solid #dde3e8; color: #c0392b; }
+.layout > nav a.keluar { margin-top: 10px; border-top: 1px solid #dde3e8; color: #c0392b; }
 
 /* ===== Praktikum 12: halaman API ===== */
 .filter-api { margin: 10px 0; }
@@ -128,3 +129,17 @@ main h3 { margin: 24px 0 8px; font-size: 16px; }
 table.form input[type="number"] {
     width: 280px; padding: 5px; border: 1px solid #b0bec5; border-radius: 3px; font-family: inherit;
 }
+
+/* ===== Praktikum 13: pencarian dan pagination ===== */
+.filter-api input[type="search"] {
+    width: 240px; padding: 4px 6px; border: 1px solid #b0bec5; border-radius: 3px; margin-right: 10px;
+}
+.filter-api select { margin-right: 10px; }
+#status { margin: 6px 0; color: #607d8b; font-size: 13px; }
+.pagination { margin-top: 12px; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.pagination button {
+    padding: 4px 10px; border: 1px solid #b0bec5; background: #fff; border-radius: 3px; cursor: pointer;
+}
+.pagination button.aktif { background: #145a86; border-color: #145a86; color: #fff; }
+.pagination button:disabled { color: #b0bec5; cursor: default; }
+.pagination span { margin-left: 8px; font-size: 13px; color: #607d8b; }

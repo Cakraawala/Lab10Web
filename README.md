@@ -1,6 +1,6 @@
-# Praktikum 10, 11 & 12: PHP OOP, Framework Modular, Autentikasi, dan API
+# Praktikum 10-13: PHP OOP, Framework Modular, Autentikasi, API, dan Pengujian
 
-Repository ini berisi tugas **Praktikum 10 - PHP OOP dan Framework Modular** beserta lanjutannya, **Praktikum 11 - Autentikasi dan Manajemen Sesi PHP** dan **Praktikum 12 - Integrasi API dan Web Dinamis**, pada mata kuliah Pemrograman Web.
+Repository ini berisi tugas **Praktikum 10 - PHP OOP dan Framework Modular** beserta lanjutannya, **Praktikum 11 - Autentikasi dan Manajemen Sesi PHP**, **Praktikum 12 - Integrasi API dan Web Dinamis**, dan **Praktikum 13 - Testing, Debugging, Evaluasi Performa dan Usability**, pada mata kuliah Pemrograman Web.
 
 **Identitas Mahasiswa:**
 - **Nama:** Angger Cakra Wicaksono
@@ -10,7 +10,350 @@ Repository ini berisi tugas **Praktikum 10 - PHP OOP dan Framework Modular** bes
 - **Dosen Pengampu:** Agung Nugroho, S.Kom., M.Kom.
 - **Kampus:** Universitas Pelita Bangsa
 
-> Setiap praktikum melanjutkan project yang sama (tidak membuat aplikasi baru) pada branch tersendiri: `main` berisi Praktikum 10, `praktikum-11` berisi Praktikum 11, dan **`praktikum-12`** berisi Praktikum 12.
+> Setiap praktikum melanjutkan project yang sama (tidak membuat aplikasi baru) pada branch tersendiri: `main` berisi Praktikum 10, `praktikum-11` berisi Praktikum 11, `praktikum-12` berisi Praktikum 12, dan **`praktikum-13`** berisi Praktikum 13.
+
+---
+
+# Praktikum 13: Testing, Debugging, Evaluasi Performa dan Usability
+
+## Tujuan Praktikum 13
+
+1. Menyusun skenario dan test case berdasarkan fungsi aplikasi.
+2. Melaksanakan pengujian fungsional pada autentikasi, pengelolaan data, dan integrasi API.
+3. Mengidentifikasi sumber kesalahan melalui pesan error, log, dan browser developer tools.
+4. Memperbaiki kesalahan dan menguji ulang fungsi yang terdampak.
+5. Mengukur indikator performa dasar dan mengidentifikasi peluang optimasi.
+6. Mengevaluasi usability melalui observasi tugas pengguna dan merumuskan rekomendasi.
+7. Materi tambahan: pagination dan pencarian AJAX (LIMIT/OFFSET, Fetch, debounce).
+
+---
+
+## Aplikasi dan Fitur yang Diuji
+
+Yang diuji adalah aplikasi Lab10Web yang sama sejak Praktikum 10: login/registrasi dan role (P11), CRUD barang dengan upload gambar (P10), API `api/barang.php` (P12), dan fitur baru dari materi tambahan modul ini, yaitu halaman **Cari Barang** dengan pencarian dan pagination lewat Fetch.
+
+| File | Perubahan |
+|---|---|
+| `api/barang-list.php` | **Baru.** Endpoint GET pencarian dan pagination (`q`, `page`, `per_page`, `urut`) |
+| `assets/js/barang-list.js` | **Baru.** Fetch, debounce 350 ms, render tabel dengan `textContent`, tombol pagination |
+| `module/barang/cari.php` | **Baru.** Halaman Cari Barang (route `barang/cari`) |
+| `assets/gambar/thumb/` | **Baru.** Thumbnail 104x104 untuk daftar barang (hasil optimasi performa) |
+| `class/Database.php` | `hitungCariBarang()`, `cariBarang()` (prepared statement + LIMIT/OFFSET), `escapeLike()` (perbaikan temuan 3) |
+| `module/barang/_form.php` | `cekFileGambar()` dan nama file upload unik (perbaikan temuan 1 dan 2) |
+| `module/barang/index.php` | Gambar daftar memakai thumbnail |
+| `index.php` | Route `barang/cari`, helper `gambarKecil()` dan `buatThumbnail()` |
+| `.htaccess` | Header `Cache-Control` untuk aset statis (optimasi performa) |
+| `assets/style.css` | Gaya halaman cari dan pagination; selector sidebar dibatasi ke `.layout > nav` (perbaikan temuan 4) |
+| `template/sidebar.php`, `template/header.php` | Menu **Cari Barang**, subjudul Praktikum 10-13 |
+| `data_uji_praktikum13.sql` | Data uji tambahan (22 barang) agar pagination punya lebih dari satu halaman |
+| `usability/lembar_usability.md` | Lembar observasi dan kuesioner untuk evaluasi usability |
+
+![Struktur direktori](./screenshots/praktikum13/1.png)
+
+---
+
+## Lingkungan Pengujian
+
+| Komponen | Keterangan |
+|---|---|
+| Perangkat | Laptop, layar 1920x1080 |
+| Sistem operasi | Windows 11 Home Single Language (build 26300) |
+| Browser | Google Chrome 159 (DevTools dan Lighthouse 13.9.1) |
+| Server | Laragon: Apache 2.4.58, PHP 8.5.13 |
+| Database | MySQL 8.0.30, database `latihan_oop` |
+| Akun uji | 1 akun role `user` dan 1 akun role `admin` dari Praktikum 11 (password tidak dicantumkan) |
+| Data uji | `database.sql` + `migrasi_praktikum11.sql` + `data_uji_praktikum13.sql` (28 barang) |
+| Waktu pengujian | 26 Desember 2026 |
+
+Cara menjalankan:
+
+1. Checkout branch Praktikum 13: `git checkout praktikum-13`.
+2. Jalankan Apache dan MySQL di Laragon, lalu import `data_uji_praktikum13.sql` ke database `latihan_oop` (setelah file SQL praktikum sebelumnya).
+3. Halaman pencarian: `http://localhost/CAKRA/PWEB/Lab10Web/lab10_php_oop/barang/cari` (menu **Cari Barang**).
+4. Endpoint: `api/barang-list.php?q=kabel&page=1&per_page=10&urut=terbaru`.
+
+---
+
+## Test Case dan Hasil Pengujian Fungsional
+
+TC-01 sampai TC-10 mengikuti modul. TC-11 sampai TC-14 ditambahkan untuk role, input berbahaya, dan upload gambar. Data uji dibuat khusus (nama diawali "Barang Uji") dan dihapus lagi setelah pengujian.
+
+| ID | Fitur | Langkah | Hasil yang diharapkan | Hasil aktual | Status | Bukti |
+|---|---|---|---|---|---|---|
+| TC-01 | Login valid | Login dengan akun role user | Masuk ke dashboard sesuai hak akses | Diarahkan ke dashboard, header menampilkan nama dan role `user` | PASS | 2 |
+| TC-02 | Login tidak valid | Email benar, password salah | Login ditolak tanpa membocorkan informasi | Pesan umum "Email atau password tidak sesuai.", tidak disebutkan mana yang salah | PASS | 3 |
+| TC-03 | Akses tanpa sesi | Buka `dashboard/index` di konteks browser baru tanpa cookie | Diarahkan ke login | Diarahkan ke `auth/login` dengan pesan "Silakan login terlebih dahulu." | PASS | 4 |
+| TC-04 | Logout | Klik Logout, lalu tombol Back | Sesi berakhir, halaman terlindungi tidak bisa dipakai | Back membuka `auth/login` dengan status "Belum login" | PASS | 5, 6 |
+| TC-05 | Validasi form | Tambah barang: nama kosong, harga `abc`, stok `-2` (atribut `required` dimatikan agar validasi server teruji) | Pesan validasi tampil, data tidak disimpan | 4 pesan validasi tampil, data tidak tersimpan | PASS | 7 |
+| TC-06 | Create | Tambah "Barang Uji P13" | Data tersimpan dan tampil di daftar | Pesan sukses, data muncul di baris terakhir | PASS | 8 |
+| TC-07 | Update | Ubah stok "Barang Uji P13" dari 3 ke 7 | Perubahan tersimpan | Stok tampil 7 | PASS | 9, 10 |
+| TC-08 | Delete | Klik Hapus pada "Barang Uji P13" | Ada konfirmasi, data hilang dari daftar | Dialog "Yakin ingin menghapus data ini?", setelah OK data hilang | PASS | 11, 12 |
+| TC-09 | API berhasil | `GET api/barang.php?id=1` | Status 200, JSON sesuai format | `200 OK`, `application/json`, `success: true` dan data barang | PASS | 13 |
+| TC-10 | API gagal | `GET ?id=999` dan `?id=abc` | Error ditangani tanpa detail internal | `404 "Barang tidak ditemukan"` dan `400 "ID tidak valid"`, tanpa pesan SQL/path | PASS | 13 |
+| TC-11 | Hak akses role | User biasa membuka `admin/kelola` | Akses ditolak | `403 - Anda tidak memiliki hak akses.` | PASS | 14 |
+| TC-12 | Input HTML | Tambah barang bernama `<b>Tebal</b> Uji` | Ditampilkan sebagai teks | Tag tampil apa adanya, tidak menjadi huruf tebal | PASS | 15 |
+| TC-13 | Upload gambar | Tambah barang baru dengan file bernama `hp_samsung.jpg` (gambar lain) | Gambar barang lain tidak berubah | **Gambar "HP Samsung Android" ikut berganti** menjadi gambar uji | **FAIL** → PASS setelah perbaikan | 16, 17 → 35, 36 |
+| TC-14 | Upload bukan gambar | Tambah barang dengan file `spesifikasi.txt` | File ditolak dengan pesan | **Data tetap disimpan dengan pesan sukses**, file diabaikan tanpa pemberitahuan | **FAIL** → PASS setelah perbaikan | 18, 19 → 37 |
+
+![TC-01 login valid](./screenshots/praktikum13/2.png)
+![TC-02 login tidak valid](./screenshots/praktikum13/3.png)
+![TC-03 akses tanpa sesi](./screenshots/praktikum13/4.png)
+![TC-04 logout](./screenshots/praktikum13/5.png)
+![TC-04 setelah Back](./screenshots/praktikum13/6.png)
+![TC-05 validasi form](./screenshots/praktikum13/7.png)
+![TC-06 create](./screenshots/praktikum13/8.png)
+![TC-07 form ubah](./screenshots/praktikum13/9.png)
+![TC-07 update tersimpan](./screenshots/praktikum13/10.png)
+![TC-08 konfirmasi hapus](./screenshots/praktikum13/11.png)
+![TC-08 data terhapus](./screenshots/praktikum13/12.png)
+![TC-09 dan TC-10 dengan curl](./screenshots/praktikum13/13.png)
+![TC-11 403](./screenshots/praktikum13/14.png)
+![TC-12 input HTML](./screenshots/praktikum13/15.png)
+![TC-13 sebelum upload](./screenshots/praktikum13/16.png)
+![TC-13 FAIL gambar tertimpa](./screenshots/praktikum13/17.png)
+![TC-14 FAIL pesan sukses](./screenshots/praktikum13/18.png)
+![TC-14 FAIL data tersimpan tanpa gambar](./screenshots/praktikum13/19.png)
+
+---
+
+## Pagination dan Pencarian AJAX
+
+Modul memakai tabel `artikel`, sedangkan project ini memakai `data_barang`, jadi endpoint dibuat sebagai `api/barang-list.php` dan pencarian dilakukan pada kolom `nama` dan `kategori`. Tantangan pengembangan dari modul juga dikerjakan: pilihan 5/10/20 data per halaman (divalidasi di server), pencarian dua kolom, tombol pagination bernomor, kata kunci tetap ada saat pindah halaman, dan urutan terbaru/terlama dari whitelist.
+
+Contoh respons:
+
+```json
+{
+  "success": true,
+  "data": [{ "id": 30, "nama": "Diskon 50% Kabel Data", "kategori": "Aksesoris", "harga_jual": 12500, "stok": 50 }],
+  "pagination": { "current_page": 1, "per_page": 10, "total": 4, "total_pages": 1 }
+}
+```
+
+### Cara kerja LIMIT/OFFSET, Fetch, dan debounce
+
+- **LIMIT/OFFSET.** Server menghitung total data yang cocok dengan `COUNT(*)`, lalu `total_pages = ceil(total / per_page)`. Data per halaman diambil dengan `LIMIT ? OFFSET ?`, di mana `offset = (page - 1) * per_page`. Contoh: halaman 2 dengan 10 data per halaman memakai `LIMIT 10 OFFSET 10` (data ke-11 sampai ke-20). Semua nilai dikirim lewat prepared statement. Halaman yang lebih besar dari `total_pages` diarahkan ke halaman terakhir.
+- **Fetch API.** `loadBarang(page)` menyusun query string dengan `URLSearchParams`, memanggil `fetch()`, memeriksa `response.ok` dan `success`, lalu menggambar ulang tabel dan tombol pagination tanpa memuat ulang halaman. Request lama dibatalkan dengan `AbortController` agar hasil pencarian yang terlambat tidak menimpa hasil terbaru.
+- **Debounce.** Setiap ketikan me-reset timer `setTimeout` 350 ms. Request baru dikirim setelah pengguna berhenti mengetik, dan selalu mulai dari halaman 1. Saat mengetik "kabel" (5 huruf, jeda 80 ms per huruf) hanya tercatat **1 request** ke `barang-list.php`.
+
+### Hasil pengujian AJ
+
+| ID | Skenario | Hasil yang diharapkan | Hasil aktual | Status | Bukti |
+|---|---|---|---|---|---|
+| AJ-01 | Halaman pertama | Maks. 10 data, info halaman benar | 10 data, "31 data ditemukan" (28 data uji + 3 barang uji TC yang belum dihapus saat itu), 4 tombol halaman | PASS | 20 |
+| AJ-02 | Klik Berikutnya | Pindah ke halaman 2 tanpa reload | Data ID berikutnya tampil, URL halaman tidak berubah | PASS | 21 |
+| AJ-03 | Klik Sebelumnya | Kembali ke halaman 1 | Kembali ke halaman 1 | PASS | 22 |
+| AJ-04 | Pencarian cocok ("kabel") | Hanya data cocok yang tampil | 4 data yang mengandung "kabel" | PASS | 23 |
+| AJ-05 | Pencarian tidak cocok ("xyzqwe") | Pesan data tidak ditemukan | "0 data ditemukan." dan "Data tidak ditemukan." | PASS | 24 |
+| AJ-06 | Di halaman terakhir (3 dari 3) lalu cari "hp" | Hasil mulai dari halaman 1 | 5 data, halaman 1 (diambil ulang setelah data uji TC dihapus) | PASS | 25, 26 |
+| AJ-07 | Input dikosongkan | Semua data tampil lagi dengan pagination | Kembali 31 data dengan pagination | PASS | 27 |
+| AJ-08 | Request gagal (browser offline) | Pesan gagal, aplikasi tidak crash | "Terjadi kesalahan saat mengambil data." dan "Data gagal dimuat." | PASS | 30 |
+| AJ-09 | Kata kunci khusus `%` dan `_` | Dicari sebagai huruf biasa | **`%` dan `_` menampilkan semua data (31)** | **FAIL** → PASS setelah perbaikan (`%` = 1 data, `_` = 0 data) | 33, 34 → 38, 39, 42 |
+| AJ-10 | 5 per halaman, urut terlama | Data dan pagination menyesuaikan | 5 data per halaman, "Halaman 1 dari 7", urut dari ID terkecil | PASS | 28 |
+| AJ-11 | Halaman di luar rentang (`page=99`) | Tidak error, diarahkan ke halaman yang ada | `current_page` menjadi halaman terakhir | PASS | 42 |
+| AJ-12 | Keamanan tampilan (cari `<b>`) | Ditampilkan sebagai teks | Teks `<b>` tampil apa adanya | PASS | 29 |
+| AJ-13 | Debounce dan isi request di Network | 1 request setelah berhenti mengetik, JSON berisi `success`, `data`, `pagination` | 1 request, query `q`, `page`, `per_page`, `urut` sesuai, response JSON | PASS | 31, 32 |
+
+Parameter tidak valid juga ditolak server: `per_page=7` → 400, method POST → 405 dengan header `Allow: GET` (bukti 42).
+
+![AJ-01 halaman pertama](./screenshots/praktikum13/20.png)
+![AJ-02 halaman berikutnya](./screenshots/praktikum13/21.png)
+![AJ-03 halaman sebelumnya](./screenshots/praktikum13/22.png)
+![AJ-04 pencarian cocok](./screenshots/praktikum13/23.png)
+![AJ-05 tidak ditemukan](./screenshots/praktikum13/24.png)
+![AJ-06 di halaman terakhir](./screenshots/praktikum13/25.png)
+![AJ-06 cari hp kembali ke halaman 1](./screenshots/praktikum13/26.png)
+![AJ-07 input kosong](./screenshots/praktikum13/27.png)
+![AJ-10 5 per halaman, terlama](./screenshots/praktikum13/28.png)
+![AJ-12 input HTML sebagai teks](./screenshots/praktikum13/29.png)
+![AJ-08 request gagal](./screenshots/praktikum13/30.png)
+![Network: debounce dan payload](./screenshots/praktikum13/31.png)
+![Network: preview JSON](./screenshots/praktikum13/32.png)
+![AJ-09 FAIL cari %](./screenshots/praktikum13/33.png)
+![AJ-09 FAIL cari _](./screenshots/praktikum13/34.png)
+
+---
+
+## Temuan Debugging dan Perbaikan
+
+Langkah yang dipakai sama untuk setiap temuan: reproduksi, isolasi (browser, PHP, database, atau CSS), baca kode terkait, perbaiki bagian terkecil, lalu uji ulang beserta regresi. Log PHP diperiksa hanya untuk baris Lab10Web dan tidak ada error baru selama pengujian Praktikum 13.
+
+### Temuan 1: Upload gambar menimpa gambar barang lain (TC-13)
+
+- **Gejala:** setelah menambah barang dengan file `hp_samsung.jpg`, gambar barang "HP Samsung Android" ikut berubah.
+- **Penyebab:** `uploadGambar()` menyimpan file dengan nama asli (`basename($file["name"])`). Jika nama sudah dipakai, `move_uploaded_file()` menimpa file lama. Masalah ada di backend, bukan database.
+- **Perbaikan:** nama file dibuat unik: `date("YmdHis") . "_" . bin2hex(random_bytes(4)) . "." . $ext`.
+- **Uji ulang:** barang uji tersimpan dengan gambarnya sendiri dan gambar HP Samsung tetap utuh → **PASS** (bukti 35, 36).
+
+### Temuan 2: File bukan gambar diterima diam-diam (TC-14)
+
+- **Gejala:** upload `spesifikasi.txt` menghasilkan pesan "berhasil ditambahkan", padahal gambarnya tidak tersimpan.
+- **Penyebab:** `uploadGambar()` mengembalikan `null` untuk ekstensi yang tidak diizinkan, dan `tambah.php` menganggap `null` sama dengan "tidak ada gambar".
+- **Perbaikan:** `cekFileGambar()` dipanggil di `validasiBarang()`. File dicek ekstensinya, isinya dengan `getimagesize()`, dan ukurannya (maks. 2 MB). Jika gagal, muncul pesan "Format gambar harus jpg, jpeg, png, atau gif." dan data tidak disimpan. Karena dipakai bersama, form Ubah ikut terlindungi.
+- **Uji ulang:** pesan error tampil, isian form tetap ada, data tidak masuk ke daftar → **PASS** (bukti 37).
+
+### Temuan 3: Karakter `%` dan `_` dianggap wildcard (AJ-09)
+
+- **Gejala:** mencari `%` atau `_` menampilkan semua data.
+- **Penyebab:** kata kunci langsung dibungkus `"%" . $keyword . "%"`. Prepared statement mencegah SQL injection, tetapi `%` dan `_` tetap bermakna wildcard di dalam `LIKE`.
+- **Perbaikan:** `escapeLike()` memakai `addcslashes($keyword, "%_\\")` sebelum dibungkus `%`.
+- **Uji ulang:** `%` hanya menemukan "Diskon 50% Kabel Data", `_` menemukan 0 data, pencarian biasa ("kabel" = 4) tetap sama → **PASS** (bukti 38, 39, 42).
+
+### Temuan 4: Gaya sidebar ikut ke navigasi pagination
+
+- **Gejala:** tombol pagination terbungkus kotak sempit berbingkai sehingga tombol turun ke baris kedua, dan saat data kosong muncul kotak kosong (bukti 24, 30, 34).
+- **Penyebab:** CSS sidebar memakai selector `nav { width: 190px; border: ... }` yang berlaku untuk semua elemen `<nav>`, termasuk `<nav id="pagination">`.
+- **Perbaikan:** selector dibatasi menjadi `.layout > nav`, `.layout > nav a`, dan seterusnya.
+- **Uji ulang:** pagination tampil satu baris, tidak ada kotak kosong, dan sidebar tidak berubah → **PASS** (bukti 40, 41, 43).
+
+![TC-13 setelah perbaikan](./screenshots/praktikum13/35.png)
+![TC-13 barang uji memakai gambarnya sendiri](./screenshots/praktikum13/36.png)
+![TC-14 setelah perbaikan](./screenshots/praktikum13/37.png)
+![AJ-09 % setelah perbaikan](./screenshots/praktikum13/38.png)
+![AJ-09 _ setelah perbaikan](./screenshots/praktikum13/39.png)
+![Pagination setelah perbaikan CSS](./screenshots/praktikum13/40.png)
+![Data kosong tanpa kotak](./screenshots/praktikum13/41.png)
+![Uji API pencarian dengan curl](./screenshots/praktikum13/42.png)
+
+### Regression test
+
+Setelah semua perbaikan, fungsi lama diuji ulang:
+
+- Sidebar tamu dan user tetap sama, dan daftar barang memakai thumbnail (bukti 43).
+- CRUD berjalan: tambah, ubah stok 3 → 7, lalu hapus 2 barang uji (bukti 44, 45).
+- Halaman API P12 tetap memuat data (bukti 46).
+- Cek route dengan curl:
+  - Tamu: `barang/index`, `barang/cari`, `barang/api-demo`, `kategori/index`, `auth/login`, dan `auth/register` = 200. Halaman `dashboard/index`, `barang/tambah`, dan `admin/kelola` = 302 ke login. Route tidak dikenal = 404.
+  - User: `dashboard`, `profil`, `barang/tambah`, dan `kategori/tambah` = 200, sedangkan `admin/kelola` = 403.
+
+![Regresi sidebar dan thumbnail](./screenshots/praktikum13/43.png)
+![Regresi CRUD](./screenshots/praktikum13/44.png)
+![Regresi hapus](./screenshots/praktikum13/45.png)
+![Regresi halaman API P12](./screenshots/praktikum13/46.png)
+
+---
+
+## Audit Performa
+
+Halaman yang diaudit adalah **auth/login** dan **barang/index** (tamu, 28 barang). Kondisi pengukuran sama untuk sebelum dan sesudah:
+
+- **Network:** Chrome dengan cache dimatikan, nilai median dari 3 kali muat.
+- **Lighthouse 13.9.1:** kategori Performance, preset desktop, throttling simulasi.
+
+Semua diukur di localhost, jadi waktu muat sangat kecil dan selisih beberapa milidetik masih termasuk variasi biasa. Untuk pengukuran "sebelum", kedua optimasi dimatikan sementara agar perbandingannya adil.
+
+| Indikator | auth/login sebelum | auth/login sesudah | barang/index sebelum | barang/index sesudah |
+|---|---|---|---|---|
+| Jumlah request | 2 | 2 | 6 | 6 |
+| Transferred size | 8,0 KB | 8,1 KB | **40,4 KB** | **24,4 KB** |
+| Resource terbesar | style.css (5,8 KB) | style.css (5,8 KB) | dokumen barang/index (9,7 KB) | dokumen barang/index (9,8 KB) |
+| Request paling lama | auth/login (33 ms) | auth/login (24 ms) | barang/index (36 ms) | barang/index (21 ms) |
+| Load | 77 ms | 83 ms | 103 ms | 83 ms |
+| Skor Lighthouse | 100 | 100 | 100 | 100 |
+| FCP / LCP / TBT / CLS | 0,2 s / 0,2 s / 0 ms / 0 | sama | 0,2 s / 0,2 s / 0 ms / 0 | sama |
+| Insight "Use efficient cache lifetimes" | hemat 6 KiB | hemat 1 KiB | hemat 31 KiB | hemat 1 KiB |
+| Insight "Improve image delivery" | - | - | hemat 23 KiB | **lulus** |
+
+Skor 100 di localhost tidak berarti halaman sudah optimal. Bagian Insights tetap menunjukkan peluang perbaikan, dan itulah yang dipakai sebagai dasar optimasi.
+
+### Optimasi yang diterapkan
+
+1. **Thumbnail gambar daftar barang.** Gambar asli 240x240 px (5-7 KB) hanya ditampilkan 52x52 px. `buatThumbnail()` (GD) membuat versi 104x104 px (2x untuk layar rapat) sekitar 1,9 KB di `assets/gambar/thumb/`. Thumbnail dibuat otomatis saat upload, dan gambar asli tetap disimpan. Hasilnya, transfer barang/index turun dari 40,4 KB menjadi 24,4 KB (sekitar 40%).
+2. **Cache-Control aset statis.** `.htaccess` menambahkan `Cache-Control: public, max-age=604800` (7 hari) untuk css, js, dan gambar lewat `mod_headers`. Kunjungan kedua tidak perlu mengunduh ulang aset. Lighthouse masih menyarankan masa cache lebih panjang (sisa 1 KiB), tetapi 7 hari dipilih karena nama file belum memakai versi (misalnya `style.css?v=2`), sehingga perubahan CSS tetap sampai ke pengguna dalam waktu wajar.
+
+Peluang yang belum diterapkan: kompresi gzip (`mod_deflate` nonaktif di konfigurasi global Laragon, insight "Document request latency" hemat 6 KiB) dan render-blocking CSS. Keduanya kecil untuk ukuran halaman ini.
+
+![Network barang/index sebelum](./screenshots/praktikum13/47.png)
+![Lighthouse login sebelum](./screenshots/praktikum13/48.png)
+![Insight login sebelum](./screenshots/praktikum13/49.png)
+![Lighthouse barang sebelum](./screenshots/praktikum13/50.png)
+![Insight barang sebelum](./screenshots/praktikum13/51.png)
+![Network barang/index sesudah](./screenshots/praktikum13/52.png)
+![Lighthouse login sesudah](./screenshots/praktikum13/53.png)
+![Insight login sesudah](./screenshots/praktikum13/54.png)
+![Lighthouse barang sesudah](./screenshots/praktikum13/55.png)
+![Insight barang sesudah](./screenshots/praktikum13/56.png)
+
+---
+
+## Evaluasi Usability
+
+Evaluasi dilakukan kepada 3 responden (teman sekelas) dengan kode R1-R3, memakai lembar [`usability/lembar_usability.md`](./usability/lembar_usability.md). Responden tidak diberi petunjuk langkah demi langkah, dan akun uji disampaikan secara lisan.
+
+| Kode | Skenario | Kriteria berhasil |
+|---|---|---|
+| U-01 | Masuk ke aplikasi menggunakan akun yang diberikan | Login tanpa bantuan |
+| U-02 | Temukan menu untuk melihat daftar data barang | Menemukan halaman Daftar Barang |
+| U-03 | Tambahkan satu data barang contoh melalui form | Data tersimpan dengan benar |
+| U-04 | Ubah data barang yang baru dibuat | Menemukan tombol Ubah dan menyimpan perubahan |
+| U-05 | Keluar dari aplikasi | Berhasil logout |
+
+> **[DIISI SETELAH SESI USABILITY]** Tabel di bawah masih kosong dan harus diisi dari hasil observasi nyata.
+
+| Responden | U-01 | U-02 | U-03 | U-04 | U-05 | Total waktu (detik) | Kesalahan / komentar |
+|---|---|---|---|---|---|---|---|
+| R1 | ... | ... | ... | ... | ... | ... | ... |
+| R2 | ... | ... | ... | ... | ... | ... | ... |
+| R3 | ... | ... | ... | ... | ... | ... | ... |
+
+Ringkasan kuesioner (skala 1-5, 1 = sangat tidak setuju, 5 = sangat setuju, n = 3):
+
+| No | Pernyataan | Rata-rata |
+|---|---|---|
+| 1 | Saya dapat memahami struktur navigasi aplikasi. | ... |
+| 2 | Label menu dan tombol mudah dipahami. | ... |
+| 3 | Formulir mudah diisi dan memberikan umpan balik yang jelas. | ... |
+| 4 | Saya dapat menyelesaikan tugas tanpa banyak bantuan. | ... |
+| 5 | Tampilan aplikasi konsisten pada halaman yang saya gunakan. | ... |
+| 6 | Saya merasa nyaman menggunakan aplikasi ini. | ... |
+| | **Rata-rata keseluruhan** | ... |
+
+Kuesioner ini instrumen evaluasi kelas sederhana, bukan SUS standar. Hasil dari tiga responden tidak mewakili seluruh pengguna.
+
+---
+
+## Analisis Prioritas dan Rekomendasi
+
+| No | Temuan | Dampak bagi pengguna | Prioritas | Rekomendasi / perbaikan |
+|---|---|---|---|---|
+| 1 | Upload gambar menimpa gambar barang lain | Data barang lain berubah tanpa disadari (data salah) | Tinggi | **Sudah diperbaiki:** nama file unik |
+| 2 | File bukan gambar diterima dengan pesan sukses | Pengguna mengira gambar tersimpan | Sedang | **Sudah diperbaiki:** validasi ekstensi, isi, dan ukuran file dengan pesan error |
+| 3 | `%` dan `_` pada pencarian menjadi wildcard | Hasil pencarian tidak sesuai kata kunci | Sedang | **Sudah diperbaiki:** escape karakter LIKE |
+| 4 | Gaya sidebar bocor ke pagination | Tombol pagination berantakan dan muncul kotak kosong | Rendah | **Sudah diperbaiki:** selector `.layout > nav` |
+| 5 | Gambar daftar 4-5x lebih besar dari ukuran tampil, aset tanpa header cache | Halaman daftar lebih berat, terutama di jaringan lambat | Rendah | **Sudah diperbaiki:** thumbnail dan `Cache-Control` |
+| 6 | File gambar lama tidak dihapus saat barang dihapus atau gambarnya diganti | Folder `assets/gambar` terus membesar | Rendah | Hapus file dan thumbnail lama di `hapus.php` dan `ubah.php` |
+| 7 | Kompresi gzip nonaktif di server | Dokumen HTML dikirim tanpa kompresi | Rendah | Aktifkan `mod_deflate` di server produksi |
+| 8 | [Diisi dari hasil usability] | ... | ... | ... |
+
+---
+
+## Pertanyaan Refleksi (Praktikum 13)
+
+#### 1. Apa perbedaan pengujian fungsional dan nonfungsional? Berikan contoh dari aplikasi Anda.
+Pengujian fungsional memeriksa apakah fitur memberi hasil yang benar, misalnya TC-06 (tambah barang tersimpan) atau AJ-04 (pencarian "kabel" hanya menampilkan 4 data yang cocok). Pengujian nonfungsional memeriksa sifat aplikasi, seperti kecepatan dan kemudahan pakai, misalnya audit Lighthouse dan ukuran transfer barang/index (40,4 KB menjadi 24,4 KB) serta evaluasi usability U-01 sampai U-05.
+
+#### 2. Mengapa test case perlu memiliki hasil yang diharapkan dan hasil aktual?
+Hasil yang diharapkan ditulis lebih dulu sebagai patokan, sehingga status PASS/FAIL bisa diputuskan secara objektif, bukan berdasarkan perasaan. Contohnya TC-14: kalau hanya melihat aplikasi "berhasil menyimpan", sekilas terlihat benar. Setelah dibandingkan dengan hasil yang diharapkan (file .txt harus ditolak), ternyata FAIL.
+
+#### 3. Bagaimana Anda membedakan masalah pada frontend, backend, database, dan API?
+Mulai dari tab Network:
+- Request tidak terkirim atau ada error di Console → masalah frontend (JavaScript).
+- Request terkirim tetapi status atau JSON salah → masalah API atau backend.
+- Endpoint dipanggil langsung dengan curl dan hasilnya sama-sama salah → masalah di PHP, bukan di browser.
+- Query dicoba langsung di MySQL. Pada temuan 3, `LIKE '%%%'` di MySQL juga mengembalikan semua data, jadi sumbernya cara query dibentuk, bukan JavaScript.
+- Masalah tampilan seperti temuan 4 dicek lewat Elements/Computed style di DevTools.
+
+#### 4. Mengapa error detail tidak sebaiknya ditampilkan kepada pengguna pada lingkungan produksi?
+Pesan error detail bisa membocorkan path file, nama tabel, query SQL, atau versi software yang memudahkan penyerang. Pengguna juga tidak bisa berbuat apa-apa dengan pesan teknis. Karena itu API memakai `display_errors = 0` dan hanya mengirim pesan umum (misalnya "Terjadi kesalahan saat mengambil data."), sedangkan detailnya dicatat di log PHP untuk developer.
+
+#### 5. Apa indikator performa yang paling relevan untuk halaman yang Anda uji? Jelaskan alasannya.
+Untuk barang/index, indikator paling relevan adalah **transferred size** dan **LCP**, karena halaman berisi tabel panjang dan gambar, sehingga beban terbesar ada pada ukuran gambar. Untuk halaman login yang sangat ringan, jumlah request dan waktu respons server lebih relevan. Skor Lighthouse sendiri sudah 100 di localhost, jadi kurang membantu untuk membandingkan. Ukuran transfer menunjukkan perubahan nyata (turun sekitar 40%).
+
+#### 6. Temuan usability apa yang paling menghambat responden dan bagaimana Anda akan memperbaikinya?
+**[DIISI SETELAH SESI USABILITY]** Jawaban ditulis berdasarkan catatan observasi R1-R3 (tugas yang paling lama atau paling sering meminta bantuan), beserta rencana perbaikannya.
+
+#### 7. Mengapa pengujian ulang diperlukan setelah perbaikan kode?
+Untuk membuktikan bahwa masalahnya benar-benar hilang, dan bahwa perbaikan tidak merusak fitur lain (regresi). Contohnya, mengubah selector CSS `nav` untuk memperbaiki pagination berisiko merusak sidebar. Mengubah `validasiBarang()` juga ikut memengaruhi form Tambah dan Ubah. Karena itu, setelah perbaikan, sidebar, CRUD, halaman API P12, dan hak akses route diuji ulang.
 
 ---
 

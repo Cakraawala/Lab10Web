@@ -29,7 +29,7 @@ $bolehUbah = Auth::check();
     <tr>
         <td>
             <?php if ($row["gambar"]): ?>
-                <img src="<?= url("assets/gambar/" . rawurlencode($row["gambar"])) ?>" alt="<?= e($row["nama"]) ?>">
+                <img src="<?= url(gambarKecil($row["gambar"])) ?>" alt="<?= e($row["nama"]) ?>" width="52" height="52">
             <?php else: ?>-<?php endif; ?>
         </td>
         <td><?= e($row["nama"]) ?></td>

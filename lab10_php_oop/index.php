@@ -44,6 +44,40 @@ function ambilPesan()
     return $p;
 }
 
+// Praktikum 13: daftar barang memakai thumbnail kecil jika tersedia
+function gambarKecil($nama)
+{
+    $folder = file_exists(__DIR__ . "/assets/gambar/thumb/" . $nama) ? "assets/gambar/thumb/" : "assets/gambar/";
+    return $folder . rawurlencode($nama);
+}
+
+// membuat thumbnail persegi (crop tengah) memakai GD
+function buatThumbnail($asal, $tujuan, $ukuran = 104)
+{
+    $info = @getimagesize($asal);
+    if (!$info || !function_exists("imagecreatetruecolor")) return false;
+    [$w, $h, $tipe] = $info;
+    $gambar = match ($tipe) {
+        IMAGETYPE_JPEG => imagecreatefromjpeg($asal),
+        IMAGETYPE_PNG  => imagecreatefrompng($asal),
+        IMAGETYPE_GIF  => imagecreatefromgif($asal),
+        default        => false,
+    };
+    if (!$gambar) return false;
+
+    $sisi = min($w, $h);
+    $kecil = imagecreatetruecolor($ukuran, $ukuran);
+    imagefill($kecil, 0, 0, imagecolorallocate($kecil, 255, 255, 255));
+    imagecopyresampled($kecil, $gambar, 0, 0, (int)(($w - $sisi) / 2), (int)(($h - $sisi) / 2),
+        $ukuran, $ukuran, $sisi, $sisi);
+    if (!is_dir(dirname($tujuan))) mkdir(dirname($tujuan), 0775, true);
+    return match ($tipe) {
+        IMAGETYPE_PNG => imagepng($kecil, $tujuan, 8),
+        IMAGETYPE_GIF => imagegif($kecil, $tujuan),
+        default       => imagejpeg($kecil, $tujuan, 80),
+    };
+}
+
 function csrfToken()
 {
     if (empty($_SESSION["csrf"])) {
@@ -82,6 +116,8 @@ $routes = [
     "admin/kelola"    => __DIR__ . "/module/admin/kelola.php",
     // Praktikum 12: halaman pemanggil API (datanya dari api/barang.php)
     "barang/api-demo" => __DIR__ . "/module/barang/api-demo.php",
+    // Praktikum 13: pencarian dan pagination dengan Fetch
+    "barang/cari"     => __DIR__ . "/module/barang/cari.php",
 ];
 
 // route yang hanya boleh dibuka setelah login (diperiksa di server)

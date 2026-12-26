@@ -183,5 +183,42 @@ class Database
     {
         return (int) $this->conn->insert_id;
     }
+
+    // ===== Praktikum 13: pencarian dan pagination =====
+    // perbaikan temuan: % dan _ dari input dianggap huruf biasa, bukan wildcard LIKE
+    private function escapeLike($keyword)
+    {
+        return addcslashes($keyword, "%_\\");
+    }
+
+
+    // jumlah barang yang cocok dengan kata kunci (nama atau kategori)
+    public function hitungCariBarang($keyword)
+    {
+        $like = "%" . $this->escapeLike($keyword) . "%";
+        $stmt = $this->conn->prepare(
+            "SELECT COUNT(*) AS total FROM data_barang WHERE nama LIKE ? OR kategori LIKE ?"
+        );
+        $stmt->bind_param("ss", $like, $like);
+        $stmt->execute();
+        return (int) $stmt->get_result()->fetch_assoc()["total"];
+    }
+
+    // satu halaman hasil pencarian; $urut sudah divalidasi (whitelist) oleh pemanggil
+    public function cariBarang($keyword, $limit, $offset, $urut = "terbaru")
+    {
+        $arah = $urut === "terlama" ? "ASC" : "DESC";
+        $like = "%" . $this->escapeLike($keyword) . "%";
+        $stmt = $this->conn->prepare(
+            "SELECT id_barang, nama, kategori, harga_jual, stok
+             FROM data_barang
+             WHERE nama LIKE ? OR kategori LIKE ?
+             ORDER BY id_barang $arah
+             LIMIT ? OFFSET ?"
+        );
+        $stmt->bind_param("ssii", $like, $like, $limit, $offset);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
 }
 ?>
